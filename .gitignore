@@ -1,0 +1,20 @@
+# Swift Package Manager build artifacts
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+
+# Agent / session tracking files (not part of the shipped app)
+PLAN.md
+TASK_QUEUE.md
+CHECKPOINT_LAST.md
+CHECKPOINT_STEP_*.md
+BLOCKED.md
+RESEARCH_PLAN.md
+
+# macOS
+.DS_Store
+
+# Vercel / Node (landing site)
+site/.vercel/
+site/node_modules/

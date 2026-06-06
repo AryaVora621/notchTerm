@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>notchTerm — install guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>notchTerm</h1>
+      <p class="tagline">A macOS notch companion for Claude CLI and Codex CLI.</p>
+    </header>
+
+    <section>
+      <h2>Requirements</h2>
+      <ul>
+        <li>macOS with a notched display (or any Mac, the overlay floats top-center)</li>
+        <li>Xcode command line tools with Swift 5.9+</li>
+        <li>Terminal.app running your <code>claude</code> or <code>codex</code> sessions</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Install</h2>
+      <ol>
+        <li>
+          Clone the repository:
+          <pre><code>git clone https://github.com/Aryavora621/notchTerm.git
+cd notchTerm</code></pre>
+        </li>
+        <li>
+          Build the app:
+          <pre><code>swift build</code></pre>
+        </li>
+        <li>
+          Run it:
+          <pre><code>swift run notchTerm</code></pre>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Grant permissions</h2>
+      <p>
+        notchTerm drives Terminal.app via AppleScript, so on first run macOS will prompt
+        for <strong>Automation</strong> access:
+      </p>
+      <p class="path">System Settings → Privacy &amp; Security → Automation → notchTerm → Terminal</p>
+      <p>
+        The Esc / E-stop button also relies on System Events, which needs
+        <strong>Accessibility</strong> access under the same Privacy &amp; Security pane.
+        Without these grants the panes show "Offline" and sends are disabled, but the
+        UI still runs.
+      </p>
+    </section>
+
+    <section>
+      <h2>Using it</h2>
+      <p>
+        Start a <code>claude</code> or <code>codex</code> session in a Terminal.app tab.
+        Hover near the notch to expand the overlay — it shows a live preview of each
+        matching session, lets you send messages directly into the tab, and includes an
+        Escape / E-stop button to interrupt a running session.
+      </p>
+    </section>
+
+    <footer>
+      <p>
+        <a href="https://github.com/Aryavora621/notchTerm">Source on GitHub</a>
+      </p>
+    </footer>
+  </main>
+</body>
+</html>
