@@ -1,0 +1,40 @@
+{
+  "": {
+    "swift-dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/master.swiftdeps"
+  },
+  "/Users/aryavora/Desktop/Personal Projects/notchTerm/Sources/NotchTermCore/CLISessionID.swift": {
+    "dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/CLISessionID.d",
+    "object": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/CLISessionID.swift.o",
+    "swiftmodule": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/CLISessionID~partial.swiftmodule",
+    "swift-dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/CLISessionID.swiftdeps",
+    "diagnostics": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/CLISessionID.dia"
+  },
+  "/Users/aryavora/Desktop/Personal Projects/notchTerm/Sources/NotchTermCore/NotchOverlayLayout.swift": {
+    "dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/NotchOverlayLayout.d",
+    "object": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/NotchOverlayLayout.swift.o",
+    "swiftmodule": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/NotchOverlayLayout~partial.swiftmodule",
+    "swift-dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/NotchOverlayLayout.swiftdeps",
+    "diagnostics": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/NotchOverlayLayout.dia"
+  },
+  "/Users/aryavora/Desktop/Personal Projects/notchTerm/Sources/NotchTermCore/SessionCommandWriting.swift": {
+    "dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionCommandWriting.d",
+    "object": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionCommandWriting.swift.o",
+    "swiftmodule": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionCommandWriting~partial.swiftmodule",
+    "swift-dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionCommandWriting.swiftdeps",
+    "diagnostics": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionCommandWriting.dia"
+  },
+  "/Users/aryavora/Desktop/Personal Projects/notchTerm/Sources/NotchTermCore/SessionRouter.swift": {
+    "dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionRouter.d",
+    "object": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionRouter.swift.o",
+    "swiftmodule": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionRouter~partial.swiftmodule",
+    "swift-dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionRouter.swiftdeps",
+    "diagnostics": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/SessionRouter.dia"
+  },
+  "/Users/aryavora/Desktop/Personal Projects/notchTerm/Sources/NotchTermCore/TaskSummaryParser.swift": {
+    "dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/TaskSummaryParser.d",
+    "object": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/TaskSummaryParser.swift.o",
+    "swiftmodule": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/TaskSummaryParser~partial.swiftmodule",
+    "swift-dependencies": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/TaskSummaryParser.swiftdeps",
+    "diagnostics": "/Users/aryavora/Desktop/Personal Projects/notchTerm/.build/arm64-apple-macosx/debug/NotchTermCore.build/TaskSummaryParser.dia"
+  }
+}
