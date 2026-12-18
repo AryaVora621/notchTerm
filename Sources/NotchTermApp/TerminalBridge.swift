@@ -7,6 +7,10 @@ import NotchTermCore
 /// whatever tab is already running them and acts as a viewer/controller. The
 /// type is a stateless value so it can be passed across concurrency domains.
 struct TerminalBridge: Sendable {
+    private let gate = TerminalAutomationGate()
+
+    func setEnabled(_ enabled: Bool) { gate.setEnabled(enabled) }
+
     struct Snapshot: Sendable {
         let sessionID: CLISessionID
         let tty: String?
@@ -162,16 +166,10 @@ struct TerminalBridge: Sendable {
         process.standardOutput = output
         process.standardError = errorPipe
 
-        do {
-            try process.run()
-        } catch {
-            return nil
-        }
-
-        if let data = script.data(using: .utf8) {
-            input.fileHandleForWriting.write(data)
-        }
-        input.fileHandleForWriting.closeFile()
+        // Register and launch atomically with the setting gate. Turning the
+        // setting off terminates only this bridge's own in-flight osascript.
+        guard gate.launch(process, input: input.fileHandleForWriting, script: script) else { return nil }
+        defer { gate.finished(process) }
 
         let outData = output.fileHandleForReading.readDataToEndOfFile()
         _ = errorPipe.fileHandleForReading.readDataToEndOfFile()
@@ -181,5 +179,44 @@ struct TerminalBridge: Sendable {
             return nil
         }
         return String(data: outData, encoding: .utf8)
+    }
+}
+
+/// NSLock serializes the UI setting and detached IO without touching unrelated processes.
+private final class TerminalAutomationGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var enabled = false
+    private var processes: [Process] = []
+
+    func setEnabled(_ value: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        enabled = value
+        if !value {
+            for process in processes where process.isRunning { process.terminate() }
+        }
+    }
+
+    func launch(_ process: Process, input: FileHandle, script: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock(); try? input.close() }
+        guard enabled else { return false }
+        do {
+            try process.run()
+            processes.append(process)
+            // Keep disable from terminating the child between launch and stdin write.
+            try input.write(contentsOf: Data(script.utf8))
+            return true
+        } catch {
+            if process.isRunning { process.terminate() }
+            processes.removeAll { $0 === process }
+            return false
+        }
+    }
+
+    func finished(_ process: Process) {
+        lock.lock()
+        defer { lock.unlock() }
+        processes.removeAll { $0 === process }
     }
 }

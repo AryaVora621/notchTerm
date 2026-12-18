@@ -87,10 +87,10 @@ expectEqual(collapsedFrame.maxY, m3AirScreenFrame.maxY, "collapsed overlay ancho
 expectEqual(expandedFrame.maxY, collapsedFrame.maxY, "expanded overlay keeps the same top edge")
 expectEqual(collapsedFrame.midX, m3AirScreenFrame.midX, "collapsed overlay stays centered on notch")
 expectEqual(collapsedFrame.width, 360, "collapsed overlay hugs the notch instead of spanning wide")
-expectEqual(collapsedFrame.height, 72, "collapsed overlay includes notch dead zone and a compact base")
-expectEqual(collapsedContentBand.maxY, notchDeadZone.minY, "collapsed icons sit below notch dead zone")
-expectEqual(activationFrame.width, 224, "activation zone is narrow near notch")
-expectEqual(activationFrame.height, 40, "activation zone is shallow near menu bar")
+expectEqual(collapsedFrame.height, 32, "collapsed overlay matches notch height")
+expectEqual(collapsedContentBand.maxY, notchDeadZone.maxY, "collapsed icons share notch band")
+expectEqual(activationFrame.width, collapsedFrame.width, "activation covers actual bar width")
+expectEqual(activationFrame.height, collapsedFrame.height, "activation matches bar height")
 
 let notchPoint = CGPoint(x: m3AirScreenFrame.midX, y: m3AirScreenFrame.maxY - 8)
 let bubbleEdgePoint = CGPoint(x: collapsedFrame.minX + 12, y: m3AirScreenFrame.maxY - 8)
@@ -101,8 +101,8 @@ guard notchLayout.isActivationPoint(notchPoint, screenFrame: m3AirScreenFrame) e
     Foundation.exit(1)
 }
 
-guard !notchLayout.isActivationPoint(bubbleEdgePoint, screenFrame: m3AirScreenFrame) else {
-    fputs("FAIL bubble edge should not expand overlay\n", stderr)
+guard notchLayout.isActivationPoint(bubbleEdgePoint, screenFrame: m3AirScreenFrame) else {
+    fputs("FAIL bubble edge should expand overlay\n", stderr)
     Foundation.exit(1)
 }
 
@@ -166,4 +166,19 @@ guard decodedCrew[0].status.isActive, !decodedCrew[0].status.isFinished,
     fatalError("FAIL crew lifecycle and validated names")
 }
 expectEqual(try CrewBuddy.decodeList(Data(crewJSON.replacingOccurrences(of: "buddy-1", with: "../escape").utf8)).map(\.name), [], "reject unsafe registry paths")
+let noNotch = NotchOverlayLayout(collapsedSize: CGSize(width: 240, height: 28), notchExclusionSize: .zero, activationSize: CGSize(width: 240, height: 28), topInset: 28)
+expectEqual(noNotch.frame(for: .collapsed, screenFrame: m3AirScreenFrame, visibleFrame: m3AirVisibleFrame).maxY, 928, "plain screen bar below menu")
+expectEqual(noNotch.activationFrame(screenFrame: m3AirScreenFrame).maxY, 928, "plain screen hit area follows bar")
+let finishedCrew = try CrewBuddy.decodeList(Data(crewJSON.replacingOccurrences(of: "working", with: "done").utf8))
+var lifetime = CrewBarLifetime()
+let now = Date(timeIntervalSince1970: 1000)
+lifetime.update(finishedCrew, now: now)
+lifetime.update(finishedCrew, now: now.addingTimeInterval(119))
+guard lifetime.isVisible(finishedCrew[0], now: now.addingTimeInterval(119)),
+      !lifetime.isVisible(finishedCrew[0], now: now.addingTimeInterval(120)) else { fatalError("FAIL finish expiry must not reset on polling") }
+lifetime.update(decodedCrew, now: now.addingTimeInterval(121))
+guard lifetime.isVisible(decodedCrew[0], now: now.addingTimeInterval(500)), lifetime.finishedAt.isEmpty else { fatalError("FAIL active buddy resets expiry") }
+lifetime.update(finishedCrew, now: now.addingTimeInterval(501))
+lifetime.update([], now: now.addingTimeInterval(502))
+guard lifetime.finishedAt.isEmpty else { fatalError("FAIL removed buddy clears expiry") }
 print("notchTermCoreChecks passed")

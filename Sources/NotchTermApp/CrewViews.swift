@@ -1,6 +1,12 @@
 import SwiftUI
 import NotchTermCore
 
+func crewTint(_ tint: String) -> Color {
+    let value = tint.hasPrefix("#") && tint.count == 7 ? UInt32(tint.dropFirst(), radix: 16) : nil
+    let rgb = value ?? 0xD97757
+    return Color(red: Double((rgb >> 16) & 255) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
+}
+
 struct PixelClawd: View {
     let tint: String
     private let pixels = [
@@ -21,11 +27,8 @@ struct PixelClawd: View {
         .accessibilityHidden(true)
     }
 
-    private var color: Color {
-        let value = tint.hasPrefix("#") && tint.count == 7 ? UInt32(tint.dropFirst(), radix: 16) : nil
-        let rgb = value ?? 0xD97757
-        return Color(red: Double((rgb >> 16) & 255) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
-    }
+    private var color: Color { crewTint(tint) }
+
 }
 
 struct CrewChip: View {
@@ -51,6 +54,7 @@ struct CrewChip: View {
             .font(.system(size: 7, weight: .bold))
             .frame(width: 6)
         }
+        .opacity(buddy.status.isFinished ? 0.4 : 1)
         .help("\(buddy.name): \(buddy.status.rawValue)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(buddy.name), \(buddy.status.rawValue)")
@@ -67,7 +71,7 @@ struct CrewDetailView: View {
             HStack(spacing: 10) {
                 PixelClawd(tint: buddy.tint).frame(width: 32, height: 24)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(buddy.name).font(.system(size: 14, weight: .semibold)).lineLimit(1).help(buddy.name)
+                    Text(buddy.name).foregroundStyle(crewTint(buddy.tint)).font(.system(size: 14, weight: .semibold)).lineLimit(1).help(buddy.name)
                     Text(buddy.model).font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1).help(buddy.model)
                 }
@@ -98,20 +102,8 @@ struct CrewDetailView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("ACTIONS").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.45))
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 6) {
-                            let actions = store.crewActions[buddy.name] ?? []
-                            if actions.isEmpty {
-                                Text("No actions yet").foregroundStyle(.white.opacity(0.4))
-                            }
-                            ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                                Text(action).foregroundStyle(action.hasPrefix("error:") || action.hasPrefix("failed:") ? .orange : .white.opacity(0.82))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                        .font(.system(size: 10, design: .monospaced))
-                        .textSelection(.enabled)
-                    }
+                    if store.snapshotMode { actionFeed }
+                    else { ScrollView { actionFeed.textSelection(.enabled) } }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: 200)
@@ -120,13 +112,18 @@ struct CrewDetailView: View {
                 Text("\(buddy.commandsOK) ok · \(buddy.commandsFailed) failed")
                     .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
                 Spacer()
-                Button("Stop") { store.stopSelectedBuddy() }
-                    .tint(.red)
-                    .disabled(store.crewCommandPending || buddy.status == .stopped)
-                if buddy.status.isFinished {
-                    Button("Remove") { confirmPrune = true }
-                        .disabled(store.crewCommandPending)
-                        .help("Remove all finished buddies using crew.py prune")
+                if store.snapshotMode {
+                    Text("Stop").foregroundStyle(.red).padding(5).background(.white.opacity(0.08), in: Capsule())
+                    if buddy.status.isFinished { Text("Remove").padding(5).background(.white.opacity(0.08), in: Capsule()) }
+                } else {
+                    Button("Stop") { store.stopSelectedBuddy() }
+                        .tint(.red)
+                        .disabled(store.crewCommandPending || buddy.status == .stopped)
+                    if buddy.status.isFinished {
+                        Button("Remove") { confirmPrune = true }
+                            .disabled(store.crewCommandPending)
+                            .help("Remove all finished buddies using crew.py prune")
+                    }
                 }
             }
             .buttonStyle(.bordered)
@@ -138,6 +135,17 @@ struct CrewDetailView: View {
         } message: {
             Text("Freefall prune removes every done, failed or stopped buddy, including their logs and frames. Active buddies stay.")
         }
+    }
+
+    private var actionFeed: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            let actions = store.crewActions[buddy.name] ?? []
+            if actions.isEmpty { Text("No actions yet").foregroundStyle(.white.opacity(0.4)) }
+            ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
+                Text(action).foregroundStyle(action.hasPrefix("error:") || action.hasPrefix("failed:") ? .orange : .white.opacity(0.82))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.font(.system(size: 10, design: .monospaced))
     }
 
     private var statusColor: Color {

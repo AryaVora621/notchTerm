@@ -10,17 +10,20 @@ public struct NotchOverlayLayout {
     public var expandedSize: CGSize
     public var notchExclusionSize: CGSize
     public var activationSize: CGSize
+    public var topInset: CGFloat
 
     public init(
-        collapsedSize: CGSize = CGSize(width: 360, height: 72),
+        collapsedSize: CGSize = CGSize(width: 360, height: 32),
         expandedSize: CGSize = CGSize(width: 720, height: 320),
         notchExclusionSize: CGSize = CGSize(width: 200, height: 32),
-        activationSize: CGSize = CGSize(width: 224, height: 40)
+        activationSize: CGSize = CGSize(width: 360, height: 32),
+        topInset: CGFloat = 0
     ) {
         self.collapsedSize = collapsedSize
         self.expandedSize = expandedSize
         self.notchExclusionSize = notchExclusionSize
         self.activationSize = activationSize
+        self.topInset = topInset
     }
 
     public func frame(
@@ -30,7 +33,7 @@ public struct NotchOverlayLayout {
     ) -> CGRect {
         let size = presentation == .collapsed ? collapsedSize : expandedSize
         let x = screenFrame.midX - size.width / 2
-        let y = screenFrame.maxY - size.height
+        let y = screenFrame.maxY - topInset - size.height
 
         return CGRect(
             x: x.rounded(.toNearestOrAwayFromZero),
@@ -54,14 +57,14 @@ public struct NotchOverlayLayout {
             x: overlayFrame.minX,
             y: overlayFrame.minY,
             width: overlayFrame.width,
-            height: max(0, overlayFrame.height - notchExclusionSize.height)
+            height: overlayFrame.height
         )
     }
 
     public func activationFrame(screenFrame: CGRect) -> CGRect {
         CGRect(
             x: screenFrame.midX - activationSize.width / 2,
-            y: screenFrame.maxY - activationSize.height,
+            y: screenFrame.maxY - topInset - activationSize.height,
             width: activationSize.width,
             height: activationSize.height
         )

@@ -6,6 +6,15 @@ import NotchTermCore
 @MainActor
 final class NotchStateStore: ObservableObject {
     @Published var isExpanded = false
+    @Published private(set) var showTerminalSessions: Bool
+    @Published private(set) var barBuddies: [CrewBuddy] = []
+    private var barLifetime = CrewBarLifetime()
+    private let pollingEnabled: Bool
+    private var defaultsObserver: NSObjectProtocol?
+    var requestOpenBuddy: ((String) -> Void)?
+    var requestToggle: (() -> Void)?
+    var hasBarContent: Bool { showTerminalSessions || !barBuddies.isEmpty }
+    let snapshotMode: Bool
     /// True while the message field holds keyboard focus. The overlay must stay
     /// expanded while this is set, otherwise moving the cursor off the panel
     /// mid-sentence would collapse the window and drop focus.
@@ -37,6 +46,9 @@ final class NotchStateStore: ObservableObject {
     private var ttys: [CLISessionID: String] = [:]
 
     init(polling: Bool = true) {
+        pollingEnabled = polling
+        snapshotMode = !polling
+        showTerminalSessions = polling && UserDefaults.standard.bool(forKey: "showTerminalSessions")
         sessions = [
             SessionPreviewState(
                 id: .claude,
@@ -56,15 +68,38 @@ final class NotchStateStore: ObservableObject {
             )
         ]
 
+        bridge.setEnabled(showTerminalSessions)
         if polling {
-            startPolling()
+            if showTerminalSessions { startPolling() }
+            defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.refreshTerminalSetting() }
+            }
             pollCrew()
             let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-                Task { @MainActor in self?.pollCrew() }
+                Task { @MainActor in self?.refreshBar(); self?.pollCrew() }
             }
             RunLoop.main.add(timer, forMode: .common)
             crewTimer = timer
         }
+    }
+
+    func refreshTerminalSetting() {
+        let enabled = UserDefaults.standard.bool(forKey: "showTerminalSessions")
+        guard enabled != showTerminalSessions else { return }
+        showTerminalSessions = enabled
+        bridge.setEnabled(enabled && pollingEnabled)
+        if enabled && pollingEnabled { startPolling() }
+        else {
+            pollTimer?.invalidate()
+            pollTimer = nil
+            ttys = [:]
+            isInputActive = false
+            if selectedBuddyName == nil { selectedBuddyName = buddies.first?.name }
+        }
+    }
+
+    func refreshBar(now: Date = Date()) {
+        barBuddies = buddies.filter { barLifetime.isVisible($0, now: now) }
     }
 
     func select(_ sessionID: CLISessionID) {
@@ -114,6 +149,8 @@ final class NotchStateStore: ObservableObject {
 
     func applyCrew(_ snapshots: [CrewBridge.Snapshot]) {
         buddies = snapshots.map(\.buddy)
+        barLifetime.update(buddies, now: Date())
+        refreshBar()
         crewActions = Dictionary(uniqueKeysWithValues: snapshots.map { ($0.buddy.name, $0.actions) })
         let names = Set(buddies.map(\.name))
         crewFrames = crewFrames.filter { names.contains($0.key) }
@@ -126,10 +163,11 @@ final class NotchStateStore: ObservableObject {
             }
         }
         if let selectedBuddyName, !names.contains(selectedBuddyName) { self.selectedBuddyName = nil }
+        if !showTerminalSessions && selectedBuddyName == nil { selectedBuddyName = buddies.first?.name }
     }
 
     func sendDraft() {
-        guard selectedBuddyName == nil else { return }
+        guard showTerminalSessions, selectedBuddyName == nil else { return }
         let message = inputDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else {
             return
@@ -151,7 +189,7 @@ final class NotchStateStore: ObservableObject {
     }
 
     func sendEscape() {
-        guard selectedBuddyName == nil, let tty = ttys[selectedSessionID] else {
+        guard showTerminalSessions, selectedBuddyName == nil, let tty = ttys[selectedSessionID] else {
             return
         }
         let bridge = self.bridge
@@ -182,7 +220,7 @@ final class NotchStateStore: ObservableObject {
     }
 
     private func poll() {
-        guard !isPolling else {
+        guard showTerminalSessions, !isPolling else {
             return
         }
         isPolling = true
@@ -191,7 +229,7 @@ final class NotchStateStore: ObservableObject {
         Task {
             let snapshots = await Task.detached { bridge.snapshotSync() }.value
             self.isPolling = false
-            self.apply(snapshots)
+            if self.showTerminalSessions { self.apply(snapshots) }
         }
     }
 

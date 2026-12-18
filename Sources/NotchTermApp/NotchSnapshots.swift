@@ -10,8 +10,9 @@ enum NotchSnapshots {
         let store = NotchStateStore(polling: false)
         let states = ["working", "done", "failed", "starting", "stopped", "working", "done"]
         let tints = ["#D97757", "#10A37F", "#4285F4", "#8B5CF6", "#D97757", "#10A37F", "#4285F4"]
+        let names = ["Ember", "Moss", "Sky", "Violet", "Coral", "Fern", "Azure"]
         let records: [[String: Any]] = states.enumerated().map { index, status in
-            ["name": "buddy-\(index + 1)", "task": "Review draft", "app": "TextEdit", "window": "Release notes.txt",
+            ["name": names[index], "task": "Review draft", "app": "TextEdit", "window": "Release notes.txt",
              "model": "example:review-model", "tint": tints[index], "mode": "background", "status": status,
              "elapsed": 125.0, "commands_ok": 12, "commands_failed": status == "failed" ? 1 : 0]
         }
@@ -20,15 +21,18 @@ enum NotchSnapshots {
         let frame = fixture.nsImage?.tiffRepresentation
         let actions = ["clicked #4", "typed \"Release notes\"", "pressed Return", "clicked #7", "typed \"Fixed the sidebar\"", "pressed Command+s", "asked: Confirm document changes", "task 1 done"]
         store.applyCrew(buddies.map { CrewBridge.Snapshot(buddy: $0, actions: actions, frame: frame) })
-        let layout = NotchOverlayLayout(collapsedSize: CGSize(width: 316, height: 70), expandedSize: CGSize(width: 720, height: 480))
+        let layout = NotchOverlayLayout(collapsedSize: CGSize(width: 440, height: 32), expandedSize: CGSize(width: 720, height: 480))
         try save(store: store, layout: layout, name: "collapsed", directory: directory)
         store.isExpanded = true
-        store.selectBuddy("buddy-1")
+        store.selectBuddy("Ember")
         try save(store: store, layout: layout, name: "expanded-crew", directory: directory)
-        store.selectBuddy("buddy-2")
+        store.selectBuddy("Moss")
         try save(store: store, layout: layout, name: "expanded-done", directory: directory)
-        store.select(.codex)
-        try save(store: store, layout: layout, name: "expanded-terminal", directory: directory)
+        store.isExpanded = false
+        store.refreshBar(now: Date().addingTimeInterval(121))
+        try save(store: store, layout: layout, name: "collapsed-aged", directory: directory)
+        let plain = NotchOverlayLayout(collapsedSize: CGSize(width: 240, height: 28), notchExclusionSize: .zero, activationSize: CGSize(width: 240, height: 28), topInset: 28)
+        try save(store: store, layout: plain, name: "collapsed-no-notch", directory: directory)
         store.applyCrew([])
         store.isExpanded = false
         try save(store: store, layout: layout, name: "collapsed-idle", directory: directory)

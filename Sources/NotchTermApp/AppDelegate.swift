@@ -9,7 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         if CommandLine.arguments.contains("--render-snapshots") {
             do {
-                let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notch-shots")
+                let args = CommandLine.arguments
+                let index = args.firstIndex(of: "--snapshot-directory")
+                let directory = index.flatMap { $0 + 1 < args.count ? URL(fileURLWithPath: args[$0 + 1]) : nil }
+                    ?? FileManager.default.temporaryDirectory.appendingPathComponent("notch-shots")
                 try NotchSnapshots.render(to: directory)
                 print("Snapshots: \(directory.path)")
             } catch {
@@ -33,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Show notchTerm", action: #selector(showNotch), keyEquivalent: ""))
+        let terminals = NSMenuItem(title: "Show Terminal Sessions", action: #selector(toggleTerminals(_:)), keyEquivalent: "")
+        terminals.state = UserDefaults.standard.bool(forKey: "showTerminalSessions") ? .on : .off
+        menu.addItem(terminals)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(quit), keyEquivalent: "q"))
 
@@ -41,7 +47,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func showNotch() {
-        overlayController?.showWindow(nil)
+        overlayController?.showCrew()
+    }
+
+    @objc private func toggleTerminals(_ item: NSMenuItem) {
+        let enabled = !UserDefaults.standard.bool(forKey: "showTerminalSessions")
+        UserDefaults.standard.set(enabled, forKey: "showTerminalSessions")
+        item.state = enabled ? .on : .off
     }
 
     @objc private func quit() {
