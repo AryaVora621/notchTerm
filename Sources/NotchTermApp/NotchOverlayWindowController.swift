@@ -294,7 +294,7 @@ private extension NotchOverlayWindowController {
         )
         let expanded = CGSize(
             width: min(frame.width - 80, 720),
-            height: 320
+            height: 480
         )
         let activation = CGSize(
             width: notchWidth + 24,

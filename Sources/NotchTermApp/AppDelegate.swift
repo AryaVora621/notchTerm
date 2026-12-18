@@ -7,6 +7,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        if CommandLine.arguments.contains("--render-snapshots") {
+            do {
+                let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notch-shots")
+                try NotchSnapshots.render(to: directory)
+                print("Snapshots: \(directory.path)")
+            } catch {
+                fputs("Snapshot rendering failed: \(error.localizedDescription)\n", stderr)
+                exit(1)
+            }
+            NSApp.terminate(nil)
+            return
+        }
 
         let controller = NotchOverlayWindowController()
         overlayController = controller

@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 import NotchTermCore
@@ -17,12 +18,25 @@ final class NotchStateStore: ObservableObject {
     /// after a send (the message goes to Terminal, so the notch should tuck away).
     var requestCollapse: (() -> Void)?
 
+    @Published private(set) var buddies: [CrewBuddy] = []
+    @Published var selectedBuddyName: String?
+    @Published private(set) var crewActions: [String: [String]] = [:]
+    @Published private(set) var crewFrames: [String: NSImage] = [:]
+    @Published private(set) var crewError: String?
+    @Published private(set) var crewCommandPending = false
+    private let crewBridge = CrewBridge()
+    private var crewTimer: Timer?
+    private var isCrewPolling = false
+    private var frameData: [String: Data] = [:]
+    var activeCrewCount: Int { buddies.filter { $0.status.isActive }.count }
+    var selectedBuddy: CrewBuddy? { buddies.first { $0.name == selectedBuddyName } }
+
     private let bridge = TerminalBridge()
     private var pollTimer: Timer?
     private var isPolling = false
     private var ttys: [CLISessionID: String] = [:]
 
-    init() {
+    init(polling: Bool = true) {
         sessions = [
             SessionPreviewState(
                 id: .claude,
@@ -42,14 +56,80 @@ final class NotchStateStore: ObservableObject {
             )
         ]
 
-        startPolling()
+        if polling {
+            startPolling()
+            pollCrew()
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.pollCrew() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            crewTimer = timer
+        }
     }
 
     func select(_ sessionID: CLISessionID) {
+        selectedBuddyName = nil
         selectedSessionID = sessionID
     }
 
+    func selectBuddy(_ name: String) {
+        selectedBuddyName = name
+        isInputActive = false
+    }
+
+    func stopSelectedBuddy() {
+        guard let buddy = selectedBuddy, !crewCommandPending else { return }
+        performCrewCommand { try await self.crewBridge.stop(name: buddy.name) }
+    }
+
+    func removeFinishedBuddies() {
+        guard selectedBuddy?.status.isFinished == true, !crewCommandPending else { return }
+        performCrewCommand { try await self.crewBridge.prune() }
+    }
+
+    private func performCrewCommand(_ command: @escaping @MainActor () async throws -> Void) {
+        crewCommandPending = true
+        Task {
+            do {
+                try await command()
+                crewError = nil
+            } catch { crewError = error.localizedDescription }
+            crewCommandPending = false
+            pollCrew()
+        }
+    }
+
+    private func pollCrew() {
+        guard !isCrewPolling, !crewCommandPending else { return }
+        isCrewPolling = true
+        Task {
+            defer { isCrewPolling = false }
+            do {
+                let snapshots = try await crewBridge.snapshots()
+                applyCrew(snapshots)
+                crewError = nil
+            } catch { crewError = error.localizedDescription }
+        }
+    }
+
+    func applyCrew(_ snapshots: [CrewBridge.Snapshot]) {
+        buddies = snapshots.map(\.buddy)
+        crewActions = Dictionary(uniqueKeysWithValues: snapshots.map { ($0.buddy.name, $0.actions) })
+        let names = Set(buddies.map(\.name))
+        crewFrames = crewFrames.filter { names.contains($0.key) }
+        frameData = frameData.filter { names.contains($0.key) }
+        for snapshot in snapshots {
+            let name = snapshot.buddy.name
+            if snapshot.frame != frameData[name] {
+                frameData[name] = snapshot.frame
+                crewFrames[name] = snapshot.frame.flatMap(NSImage.init(data:))
+            }
+        }
+        if let selectedBuddyName, !names.contains(selectedBuddyName) { self.selectedBuddyName = nil }
+    }
+
     func sendDraft() {
+        guard selectedBuddyName == nil else { return }
         let message = inputDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else {
             return
@@ -71,7 +151,7 @@ final class NotchStateStore: ObservableObject {
     }
 
     func sendEscape() {
-        guard let tty = ttys[selectedSessionID] else {
+        guard selectedBuddyName == nil, let tty = ttys[selectedSessionID] else {
             return
         }
         let bridge = self.bridge

@@ -31,8 +31,10 @@ private struct CollapsedNotchBar: View {
     }
 
     private var sideWidth: CGFloat {
-        (layout.collapsedSize.width - layout.notchExclusionSize.width) / 2
+        (layout.collapsedSize.width - layout.notchExclusionSize.width) / 2 + (store.buddies.isEmpty ? 0 : 120)
     }
+
+    private var barWidth: CGFloat { sideWidth * 2 + layout.notchExclusionSize.width }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -54,26 +56,37 @@ private struct CollapsedNotchBar: View {
                     .frame(height: layout.notchExclusionSize.height)
 
                 HStack(spacing: 0) {
-                    AgentSideChip(
-                        session: store.session(for: .claude),
-                        selected: store.selectedSessionID == .claude,
-                        edge: .leading
-                    )
-                    .frame(width: sideWidth, height: contentBandHeight)
+                    HStack(spacing: 6) {
+                        ForEach(Array(store.buddies.prefix(3))) { buddy in CrewChip(buddy: buddy) }
+                        AgentSideChip(
+                            session: store.session(for: .claude),
+                            selected: store.selectedBuddyName == nil && store.selectedSessionID == .claude,
+                            edge: .leading
+                        )
+                        .frame(width: 58)
+                    }
+                    .frame(width: sideWidth, height: contentBandHeight, alignment: .trailing)
 
-                    Color.clear
-                        .frame(width: layout.notchExclusionSize.width, height: contentBandHeight)
+                    Color.clear.frame(width: layout.notchExclusionSize.width, height: contentBandHeight)
 
-                    AgentSideChip(
-                        session: store.session(for: .codex),
-                        selected: store.selectedSessionID == .codex,
-                        edge: .trailing
-                    )
-                    .frame(width: sideWidth, height: contentBandHeight)
+                    HStack(spacing: 6) {
+                        AgentSideChip(
+                            session: store.session(for: .codex),
+                            selected: store.selectedBuddyName == nil && store.selectedSessionID == .codex,
+                            edge: .trailing
+                        )
+                        .frame(width: 58)
+                        ForEach(Array(store.buddies.dropFirst(3).prefix(2))) { buddy in CrewChip(buddy: buddy) }
+                        if store.buddies.count > 5 {
+                            Text("+\(store.buddies.count - 5)")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        }
+                    }
+                    .frame(width: sideWidth, height: contentBandHeight, alignment: .leading)
                 }
             }
         }
-        .frame(width: layout.collapsedSize.width, height: layout.collapsedSize.height)
+        .frame(width: barWidth, height: layout.collapsedSize.height)
         .foregroundStyle(.white)
     }
 }
@@ -169,6 +182,28 @@ private struct ExpandedPanel: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            HStack {
+                Text("Crew (\(store.activeCrewCount) active)")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.65))
+                Spacer()
+                if store.crewCommandPending { ProgressView().controlSize(.mini) }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    agentTab("Claude", selected: store.selectedBuddyName == nil && store.selectedSessionID == .claude) { store.select(.claude) }
+                    agentTab("Codex", selected: store.selectedBuddyName == nil && store.selectedSessionID == .codex) { store.select(.codex) }
+                    ForEach(store.buddies) { buddy in
+                        agentTab(buddy.name, selected: store.selectedBuddyName == buddy.name) { store.selectBuddy(buddy.name) }
+                    }
+                }
+            }
+            if let error = store.crewError {
+                Text(error).font(.system(size: 10)).foregroundStyle(.orange).lineLimit(2)
+            }
+            if let buddy = store.selectedBuddy {
+                CrewDetailView(store: store, buddy: buddy)
+            } else {
             HStack(spacing: 12) {
                 TerminalPreview(session: store.session(for: .claude), selected: store.selectedSessionID == .claude) {
                     store.select(.claude)
@@ -206,6 +241,7 @@ private struct ExpandedPanel: View {
                 }
                 .buttonStyle(EStopButtonStyle())
             }
+            }
         }
         .padding(12)
         .background(.black.opacity(0.86), in: RoundedRectangle(cornerRadius: 14))
@@ -219,6 +255,19 @@ private struct ExpandedPanel: View {
         .onChange(of: inputFocused) { focused in
             store.isInputActive = focused
         }
+        .onChange(of: store.selectedBuddyName) { _ in inputFocused = false }
+    }
+
+    private func agentTab(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(.white.opacity(selected ? 0.18 : 0.06), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

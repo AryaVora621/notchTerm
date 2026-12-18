@@ -131,4 +131,39 @@ guard !notchLayout.isWithinExpanded(farBelowPoint, screenFrame: m3AirScreenFrame
     Foundation.exit(1)
 }
 
+let crewLog = #"""
+[   0.01] session.created example
+[   1.00] label planning something private
+[   2.00] say "narration is not an action"
+[   3.00] cmd a ok type "hello via=literal"  via=ax observed=hidden
+[   4.00] cmd b ok click #12  via=ax ["target": "private"]
+[   5.00] cmd c FAIL press Return  via=background error=blocked observed=x
+[   6.00] safety c confirm: Sending needs approval
+[   7.00] error off_target: Window moved
+[   8.00] task 1 done "do not show summary"
+"""#
+expectEqual(CrewTranscriptParser.actions(from: crewLog), [
+    "typed \"hello via=literal\"", "clicked #12", "failed: pressed Return",
+    "asked: Sending needs approval", "error: Window moved", "task 1 done"
+], "crew action-only transcript strips metadata and narration")
+expectEqual(CrewTranscriptParser.actions(from: crewLog, limit: 2), ["error: Window moved", "task 1 done"], "crew transcript suffix")
+expectEqual(CrewTranscriptParser.actions(from: crewLog, limit: 0), [], "zero transcript limit")
+expectEqual(CrewTranscriptParser.actions(from: (1...12).map { "task \($0) stopped" }.joined(separator: "\n")),
+            (5...12).map { "task \($0) stopped" }, "last eight crew actions")
+expectEqual(CrewTranscriptParser.actions(from: #"cmd x ok type "escaped \" via=literal" via=ax"#),
+            [#"typed "escaped \" via=literal""#], "quoted escaped metadata retained")
+expectEqual(CrewTranscriptParser.actions(from: "cmd x ok say \"not an action\" via=ax\ntask x working\nrandom line"), [], "exclude narration and nonterminal task state")
+let crewJSON = #"""
+[{"name":"buddy-1","task":"Read","app":"TextEdit","window":"Notes","model":"test:model","tint":"#D97757","mode":"background","status":"working","elapsed":65.2,"last_label":null,"last_say":null,"last_error":null,"commands_ok":3,"commands_failed":1}]
+"""#
+let decodedCrew = try CrewBuddy.decodeList(Data(crewJSON.utf8))
+expectEqual(decodedCrew.map(\.name), ["buddy-1"], "decode crew list")
+expectEqual(decodedCrew[0].elapsedText, "1m 5s", "crew elapsed formatting")
+guard decodedCrew[0].status.isActive, !decodedCrew[0].status.isFinished,
+      CrewStatus.done.isFinished, CrewStatus.failed.isFinished, CrewStatus.stopped.isFinished,
+      !CrewBuddy.validName("../escape"), !CrewBuddy.validName("--all"),
+      !CrewBuddy.validName(String(repeating: "a", count: 65)), CrewBuddy.validName("clawd_2") else {
+    fatalError("FAIL crew lifecycle and validated names")
+}
+expectEqual(try CrewBuddy.decodeList(Data(crewJSON.replacingOccurrences(of: "buddy-1", with: "../escape").utf8)).map(\.name), [], "reject unsafe registry paths")
 print("notchTermCoreChecks passed")

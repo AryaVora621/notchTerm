@@ -1,6 +1,6 @@
 # notchTerm
 
-macOS-first SwiftUI notch companion for Claude CLI and Codex CLI.
+macOS-first SwiftUI notch companion for Claude CLI, Codex CLI and Freefall crew buddies.
 
 ## Current Commands
 
@@ -25,6 +25,37 @@ swift run notchTerm
 - `TerminalBridge` attaches to live `claude` / `codex` sessions running in
   Terminal.app (via AppleScript), polls their visible output into the preview
   panes, sends typed messages into the matching tab, and sends Escape (E-stop).
+
+## Crew
+
+Freefall buddies appear automatically beside the Terminal chips, with up to five
+tinted pixel Clawds and an overflow count. Hover to expand and select a buddy's
+name to see its status, model, target app/window, elapsed time, latest masked
+frame and last eight action events. Speech and planning labels are not included
+in the action transcript. Failed actions stay visibly marked as failed.
+
+The app runs `python3 -I <freefall>/scripts/crew.py list --json` once per second
+on a separate IO actor, without overlapping polls. The default Freefall checkout
+is `~/Desktop/Personal Projects/freefall`; set `NOTCHTERM_FREEFALL_ROOT` to
+override it. Local logs and frames are read from `~/.freefall/crew/<name>/`.
+Frames reload only when their modification time changes. Poll failures leave the
+last snapshot visible with an error message.
+
+**Stop** targets only the selected buddy. **Remove** asks for confirmation before
+running `crew.py prune`, which removes **all finished buddies** and their logs and
+frames, not just the selected buddy. Active buddies are preserved by Freefall.
+No buddies are launched from the notch. Terminal previews, send and Esc controls
+remain available on the Claude/Codex tabs.
+
+For deterministic UI snapshots without polling or controlling live sessions:
+
+```sh
+swift run notchTerm --render-snapshots
+```
+
+This writes collapsed, idle, crew, finished-crew and Terminal PNG fixtures to
+`$TMPDIR/notch-shots`. Use `--scratch-path "$TMPDIR/notch-build"` before the
+product name to keep Swift build output outside the checkout.
 
 ## Permissions
 
